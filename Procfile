@@ -1,1 +1,1 @@
-web: cd src && gunicorn -b 0.0.0.0:$PORT main:app
+web: gunicorn -b 0.0.0.0:$PORT src.main:app
