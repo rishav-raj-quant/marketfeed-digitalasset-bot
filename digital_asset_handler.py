@@ -12,13 +12,17 @@ def handle_binance_order(data):
         # Credentials
         api_key = os.getenv("BINANCE_API_KEY")
         api_secret = os.getenv("BINANCE_API_SECRET")
-        testnet_mode = os.getenv("BINANCE_TESTNET", "false").lower() == "true"
+        testnet_mode = os.getenv("BINANCE_TESTNET", "true").lower() == "true"
         
         if not api_key or not api_secret:
             logger.error("Missing BINANCE_API_KEY or BINANCE_API_SECRET")
             return {"status": "error", "message": "Missing API credentials"}
         
-        # Initialize client (testnet or production)
+        if not testnet_mode and os.getenv("LIVE_TRADING_ENABLED", "false").lower() != "true":
+            logger.error("Live trading is disabled by configuration.")
+            return {"status": "error", "message": "Live trading is disabled. Use testnet or explicitly enable live trading."}
+
+        # Initialize client (testnet by default)
         client = Client(api_key, api_secret, testnet=testnet_mode)
         
         # Parse input data
