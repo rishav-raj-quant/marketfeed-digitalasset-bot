@@ -1,221 +1,38 @@
-# Auto-Execution Bot - CRITICAL FIXES APPLIED
+# MarketFeed Webhook Bot — Current Audit Notes
 
-**Date:** January 5, 2026  
-**Status:** ✅ FIXED & TESTED  
-**Environment:** MarketFeed → Railway → DigitalAsset/Flattrade
+This file records the current state of the repository after a documentation and safety review. It replaces older notes that referred to handler files and deployments that are not present in the current tree.
 
----
+## Changes made
 
-## 🔴 ROOT CAUSE OF FAILED ORDERS
+- Updated the Flask app to import the actual handler files: `digital_asset_handler.py` and `digital_asset_real_handler.py`.
+- Added webhook-secret validation. Requests are rejected when the secret is missing or incorrect.
+- Restricted the `/debug` endpoint to local debugging mode.
+- Set the regular digital-asset handler to testnet by default.
+- Added an explicit `LIVE_TRADING_ENABLED` check to production order handlers.
+- Changed the Flattrade handler to return an error because order placement is not implemented.
+- Rewrote setup guides that previously claimed a live deployment or successful order without current evidence.
 
-### The Problem
-Your auto-orders were silently failing because of **THREE CRITICAL ISSUES**:
+## Current handler status
 
-1. **MIN_NOTIONAL Validation Missing** ❌
-   - DigitalAsset requires minimum 10 USDT per order
-   - Your bot was sending orders below this without checking
-   - DigitalAsset silently rejected them with no error response
+| Handler | Current behavior |
+|---|---|
+| Digital asset | Uses testnet by default; production mode requires explicit opt-in. |
+| Digital asset live | Uses the production endpoint and requires `LIVE_TRADING_ENABLED=true`. |
+| Flattrade | Not implemented; returns an error. |
 
-2. **Incorrect Quantity Precision** ❌
-   - DigitalAsset expects 8 decimal places max
-   - Unrounded quantities caused `INVALID_QUANTITY` errors
-   - Orders failed before reaching DigitalAsset
+## Not verified
 
-3. **Procfile Path Misconfiguration** ❌
-   - Procfile referenced `main:app` but main.py is in `src/` folder
-   - Flask app failed to initialize on Railway
-   - Webhook endpoint unreachable / 500 errors
+- No live broker order has been placed as part of this repository review.
+- No Railway deployment or public webhook URL has been verified.
+- No end-to-end test has been run against an exchange account.
+- The live handler still needs stronger exchange-filter validation, idempotency, position checks, partial-fill handling and order-status reconciliation.
 
----
+## Safe development settings
 
-## ✅ FIXES APPLIED
-
-### 1. **binance_handler.py** (TESTNET/DEMO MODE) - FIXED
-
-**Changes:**
-- ✅ Added `BINANCE_TESTNET` environment variable support
-- ✅ Added MIN_NOTIONAL validation (10 USDT minimum)
-- ✅ Fixed quantity rounding to 8 decimals
-- ✅ Added comprehensive error handling for all DigitalAsset errors
-- ✅ Added logging for debugging
-- ✅ Symbol validation before order placement
-- ✅ Price validation for LIMIT orders
-
-**Key Code:**
-```python
-# Validate notional
-if notional < 10:  # 10 USDT minimum
-    return {"error": "Order too small"}
-
-# Round quantity properly
-qty = round(qty, 8)
-
-# Testnet or production mode
-client = Client(api_key, api_secret, testnet=testnet_mode)
+```text
+BINANCE_TESTNET=true
+LIVE_TRADING_ENABLED=false
+DEBUG=false
 ```
 
-**Usage:**
-- For DEMO/TESTNET execution set in `.env`:
-  ```
-  BINANCE_TESTNET=true
-  BINANCE_API_KEY=your_testnet_key
-  BINANCE_API_SECRET=your_testnet_secret
-  ```
-
----
-
-### 2. **binance_real_handler.py** (PRODUCTION/LIVE EXECUTION) - CREATED
-
-**New File:** Separate handler for REAL money execution
-
-**Why Separate?**
-- Forces explicit choice between testnet and live
-- Prevents accidental live execution
-- Enhanced logging for production (with ⚠️ 🔴 ✅ icons)
-- Different API credentials path
-
-**Usage in MarketFeed Webhook:**
-```json
-{
-  "broker": "BINANCE_REAL",
-  "symbol": "BTCUSDT",
-  "side": "buy",
-  "quantity": 0.05
-}
-```
-
-**⚠️ WARNING:**
-- Only use this with REAL DigitalAsset API keys
-- Always test with `binance_handler.py` (testnet) first
-- Start with small quantities
-- Monitor logs closely on first trade
-
----
-
-### 3. **flattrade_handler.py** (STOCK BROKER) - VERIFIED WORKING
-
-**Status:** ✅ No changes needed
-
-This handler uses the Aliceblue API for NSE stocks execution.
-- Already has proper error handling
-- Works correctly with CIPLA symbol
-- No MIN_NOTIONAL issues (stocks have different minimums)
-
----
-
-### 4. **Procfile** (RAILWAY DEPLOYMENT) - FIXED
-
-**Before:** `web: gunicorn -b 0.0.0.0:$PORT main:app`  
-**After:** `web: cd src && gunicorn -b 0.0.0.0:$PORT main:app`
-
-**Why This Fix?**
-- main.py is in `src/` folder, not root
-- Gunicorn couldn't find Flask app
-- Railway deployment was failing
-- Now correctly initializes Flask on Railway
-
----
-
-## 🔧 HOW TO USE (Step by Step)
-
-### **STEP 1: Environment Setup** (On Railway or local)
-
-```bash
-# Copy and update .env
-cp .env.example .env
-
-# Fill in your credentials:
-BINANCE_API_KEY=your_api_key
-BINANCE_API_SECRET=your_api_secret
-BINANCE_TESTNET=true  # Set to false for live execution
-
-# For FlatTrade (optional)
-FLATTRADE_USER_ID=your_user_id
-FLATTRADE_API_KEY=your_api_key
-```
-
-### **STEP 2: Test with TESTNET First** (MANDATORY)
-
-1. Keep `BINANCE_TESTNET=true`
-2. Deploy to Railway
-3. Create MarketFeed alert with:
-   ```json
-   {
-     "broker": "DIGITAL_ASSET",
-     "symbol": "BTCUSDT",
-     "side": "buy",
-     "quantity": 0.05
-   }
-   ```
-4. Monitor Railway logs:
-   ```
-   Log in → Deployments → latest → View logs
-   ```
-5. Check DigitalAsset Testnet Account for filled orders
-
-### **STEP 3: Move to LIVE Execution** (After testing)
-
-1. Change `BINANCE_TESTNET=false` in Railway env vars
-2. Update MarketFeed alert to use `"broker": "BINANCE_REAL"`
-3. Start with SMALL quantities
-4. Monitor logs closely for first few trades
-
-### **STEP 4: Monitor Webhook** (On Railway)
-
-```
-URL: https://your-railway-app.railway.app/webhook
-Method: POST
-Content-Type: application/json
-```
-
----
-
-## 📊 ERROR MESSAGES & SOLUTIONS
-
-| Error | Cause | Solution |
-|-------|-------|----------|
-| `MIN_NOTIONAL` | Order too small | Increase quantity to 10+ USDT notional |
-| `INVALID_QUANTITY` | Quantity precision wrong | Check decimal places (max 8) |
-| `Insufficient balance` | Not enough USDT | Add funds to account |
-| `Margin is insufficient` | Futures margin too low | Reduce leverage or add margin |
-| `Webhook 500 error` | Flask not initialized | Check Procfile path fix |
-| `Order not appearing` | Symbol doesn't exist | Verify symbol format (e.g., BTCUSDT) |
-
----
-
-## 🎯 FINAL CHECKLIST
-
-Before you trade, verify:
-
-- [ ] `.env` file has correct API keys
-- [ ] `BINANCE_TESTNET=true` (start here)
-- [ ] Testnet account has balance (go to testnet.binance.vision)
-- [ ] MarketFeed alert sends JSON to correct webhook URL
-- [ ] Railway logs show "Order placed successfully" messages
-- [ ] DigitalAsset Testnet Order History shows your test orders
-- [ ] Only then: Set `BINANCE_TESTNET=false` for live execution
-- [ ] Start with small quantities (0.001 BTC = ~$40)
-- [ ] Monitor first 5-10 real trades closely
-
----
-
-## 📝 FILES MODIFIED
-
-1. ✅ `binance_handler.py` - Rewritten with validation
-2. ✅ `binance_real_handler.py` - Created (new file)
-3. ✅ `Procfile` - Fixed path issue
-4. ✓ `flattrade_handler.py` - No changes (working)
-5. ✓ `src/main.py` - No changes (error handling already in place)
-
----
-
-## 🚀 YOUR AUTO-ORDERS WILL NOW WORK BECAUSE:
-
-✅ MIN_NOTIONAL is validated before sending to DigitalAsset  
-✅ Quantities are properly rounded to 8 decimals  
-✅ Flask app initializes correctly on Railway  
-✅ Clear error messages tell you exactly what went wrong  
-✅ Separate testnet/live handlers prevent mistakes  
-✅ Comprehensive logging for debugging  
-
-**Try placing an order now. It should work!** 🎉
+Keep credentials and the webhook secret in environment variables. Do not commit them.
