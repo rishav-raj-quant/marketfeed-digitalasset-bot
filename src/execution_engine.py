@@ -35,7 +35,7 @@ class TradingEngine:
             'sandbox': sandbox
         })
         
-        # CRITICAL FIX #1: Load markets before any execution operations
+        # Load exchange market metadata before placing orders.
         try:
             self.exchange.load_markets()
             logger.info(f"Markets loaded successfully for {exchange_id}")
@@ -67,8 +67,6 @@ class TradingEngine:
             return symbol[:-4] + '/BUSD'
         elif symbol.endswith('USDC'):
             return symbol[:-4] + '/USDC'
-        elif symbol.endswith('USDT'):
-            return symbol[:-4] + '/USDT'
         else:
             # Default: assume last 4 chars are quote currency
             return symbol[:-4] + '/' + symbol[-4:]
@@ -106,7 +104,7 @@ class TradingEngine:
             Order details or None
         """
         try:
-            # CRITICAL FIX #2: Format symbol correctly for CCXT
+            # Normalize the symbol to CCXT's unified format.
             formatted_symbol = self._format_symbol(symbol)
             
             # Validate inputs
@@ -128,7 +126,7 @@ class TradingEngine:
             
             logger.info(f"Placing market order: {side.upper()} {amount} {formatted_symbol}")
             
-            # CRITICAL FIX #3: Use correct CCXT method with formatted symbol
+            # Submit the market order through the CCXT client.
             order = self.exchange.create_market_order(
                 symbol=formatted_symbol,
                 side=side.lower(),
