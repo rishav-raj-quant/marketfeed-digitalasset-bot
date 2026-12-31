@@ -15,7 +15,11 @@ logger = logging.getLogger(__name__)
 def handle_real_binance_order(data):
     """Handle real (live) DigitalAsset Futures orders - PRODUCTION MODE"""
     try:
-        # REAL CREDENTIALS - DIRECTLY FROM ENV
+        if os.getenv("LIVE_TRADING_ENABLED", "false").lower() != "true":
+            logger.error("Live trading is disabled by configuration.")
+            return {"status": "error", "message": "Live trading is disabled."}
+
+        # Credentials are read from the environment.
         api_key = os.getenv("BINANCE_API_KEY")
         api_secret = os.getenv("BINANCE_API_SECRET")
         
