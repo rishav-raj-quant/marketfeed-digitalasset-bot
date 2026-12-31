@@ -23,7 +23,7 @@ Do not commit `.env`, broker credentials, email passwords or API secrets. Use te
 
 This repository is not a verified production trading service. The README previously listed several capabilities more broadly than the current code supports:
 
-- The Flask webhook application is `src/main.py`; start it with `python src/main.py`. The backtesting material is notebook-based.
+- The Flask webhook application is `src/main.py`; start it with `python -m src.main`. The backtesting material is notebook-based.
 - `flattrade_handler.py` does not place orders and now returns an explicit not-implemented error.
 - `digital_asset_real_handler.py` uses live mode and now requires `LIVE_TRADING_ENABLED=true` as an explicit opt-in. Keep this false during development. The ordinary digital-asset handler defaults to testnet and also blocks production mode unless the same flag is enabled.
 - The `/webhook` endpoint now requires the configured secret in the `X-Webhook-Secret` header or a `webhook_secret` JSON field. The public debug endpoint is disabled unless `DEBUG=true`. The testnet flag does not make every handler safe; check which handler is being called.
