@@ -38,7 +38,7 @@ def home():
         "status": status,
         "message": "MarketFeed webhook service",
         "webhook_auth_required": True,
-        "live_order_routing_enabled": os.getenv("LIVE_TRADING_ENABLED", "false").lower() == "true",
+        "live_trading_opt_in_enabled": os.getenv("LIVE_TRADING_ENABLED", "false").lower() == "true",
     }), 200
 
 
