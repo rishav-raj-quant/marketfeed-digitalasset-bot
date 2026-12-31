@@ -15,7 +15,7 @@ This repository contains Python code and notebooks for reading MarketFeed-style 
 
 ## Setup
 
-Use Python 3.8 or later. Create a virtual environment and install the packages in `requirements.txt`. Copy `.env.example` to `.env` and keep the example's testnet setting enabled while developing.
+Use Python 3.8 or later. Create a virtual environment and install the packages in `requirements.txt`. Copy `.env.example` to `.env`, set a long random `WEBHOOK_SECRET`, keep `BINANCE_TESTNET=true`, and leave `LIVE_TRADING_ENABLED=false` while developing.
 
 Do not commit `.env`, broker credentials, email passwords or API secrets. Use testnet or a paper account for initial checks.
 
@@ -23,10 +23,10 @@ Do not commit `.env`, broker credentials, email passwords or API secrets. Use te
 
 This repository is not a verified production trading service. The README previously listed several capabilities more broadly than the current code supports:
 
-- The root-level `main.py` and `backtest.py` commands in the old instructions are not present; the main application code is under `src/`, and the backtesting material is notebook-based.
-- `flattrade_handler.py` currently creates a session object but does not place an order. It returns a success-shaped response despite the order-placement section being a placeholder; do not treat that response as confirmation of a broker fill.
-- `digital_asset_real_handler.py` creates a client with testnet disabled and can submit real orders when valid credentials are supplied. Do not run it with live keys unless the complete order path, limits and failure handling have been reviewed.
-- The example environment file should be used for development only. A testnet flag does not by itself make every handler safe; check which handler is being called.
+- The Flask webhook application is `src/main.py`; start it with `python src/main.py`. The backtesting material is notebook-based.
+- `flattrade_handler.py` does not place orders and now returns an explicit not-implemented error.
+- `digital_asset_real_handler.py` uses live mode and now requires `LIVE_TRADING_ENABLED=true` as an explicit opt-in. Keep this false during development. The ordinary digital-asset handler defaults to testnet and also blocks production mode unless the same flag is enabled.
+- The `/webhook` endpoint now requires the configured secret in the `X-Webhook-Secret` header or a `webhook_secret` JSON field. The public debug endpoint is disabled unless `DEBUG=true`. The testnet flag does not make every handler safe; check which handler is being called.
 
 ## Before any live use
 
